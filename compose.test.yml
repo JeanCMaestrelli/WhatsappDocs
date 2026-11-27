@@ -1,0 +1,170 @@
+# Stack de teste isolada. Portas acessíveis apenas pelo host/SSH.
+x-api: &api
+  image: whatsappdocs-api:${APP_VERSION:-teste}
+  build:
+    context: ./WhatsappDocsAPI
+  environment: &api-env
+    ASPNETCORE_ENVIRONMENT: Production
+    ASPNETCORE_HTTP_PORTS: 8080
+    ConnectionStrings__DefaultConnection: Host=postgres-app;Port=5432;Database=whatsappdocs;Username=whatsappdocs;Password=${APP_DB_PASSWORD:?Execute deploy/Start-TestStack.ps1}
+    Evolution__BaseUrl: http://evolution:8080
+    Evolution__ApiKey: ${EVOLUTION_API_KEY:?Chave Evolution obrigatoria}
+    Evolution__InstanceName: ${EVOLUTION_INSTANCE:-teste}
+    HttpsRedirection__Enabled: "false"
+    Conferencia__BaseUrl: ${CONFERENCIA_BASE_URL:-http://127.0.0.1:8088}
+    TZ: America/Sao_Paulo
+  networks: [app]
+
+services:
+  postgres-services:
+    image: ${POSTGRES_IMAGE:?Imagem Postgres obrigatoria}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: services_admin
+      POSTGRES_PASSWORD: ${SERVICES_DB_PASSWORD:?Senha Postgres obrigatoria}
+      POSTGRES_DB: services
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?Senha n8n obrigatoria}
+      EVOLUTION_DB_PASSWORD: ${EVOLUTION_DB_PASSWORD:?Senha Evolution obrigatoria}
+      TZ: America/Sao_Paulo
+    volumes:
+      - postgres-services:/var/lib/postgresql/data
+      - ./deploy/postgres/init-services.sh:/docker-entrypoint-initdb.d/01-services.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U services_admin -d services"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [app]
+
+  postgres-app:
+    image: ${POSTGRES_IMAGE:?Imagem Postgres obrigatoria}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_DB_PORT:-5433}:5432"
+    environment:
+      POSTGRES_USER: whatsappdocs
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?Senha aplicacao obrigatoria}
+      POSTGRES_DB: whatsappdocs
+      TZ: America/Sao_Paulo
+    volumes:
+      - postgres-app:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U whatsappdocs -d whatsappdocs"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [app]
+
+  redis:
+    image: ${REDIS_IMAGE:?Imagem Redis obrigatoria}
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [app]
+
+  n8n:
+    image: ${N8N_IMAGE:?Imagem n8n obrigatoria}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${N8N_PORT:-5680}:5678"
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres-services
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Senha n8n obrigatoria}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Chave n8n obrigatoria}
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: http://localhost:${N8N_PORT:-5680}/
+      WEBHOOK_URL: http://n8n:5678/
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 168
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+    volumes:
+      - n8n:/home/node/.n8n
+    depends_on:
+      postgres-services:
+        condition: service_healthy
+    networks: [app]
+
+  evolution:
+    image: ${EVOLUTION_IMAGE:?Imagem Evolution obrigatoria}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${EVOLUTION_PORT:-8089}:8080"
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: 8080
+      SERVER_URL: http://localhost:${EVOLUTION_PORT:-8089}
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?Chave Evolution obrigatoria}
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD:?Senha Evolution obrigatoria}@postgres-services:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: whatsappdocs
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/0
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_REDIS_SAVE_INSTANCES: "false"
+      CACHE_LOCAL_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+      LOG_LEVEL: ERROR,WARN
+      TZ: America/Sao_Paulo
+    volumes:
+      - evolution:/evolution/instances
+    depends_on:
+      postgres-services:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [app]
+
+  migrate:
+    <<: *api
+    restart: "no"
+    environment:
+      <<: *api-env
+      ApplyMigrationsOnly: "true"
+      SkipSeedData: "true"
+    depends_on:
+      postgres-app:
+        condition: service_healthy
+
+  backend:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    image: whatsappdocs-frontend:${APP_VERSION:-teste}
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8088}:80"
+    depends_on:
+      backend:
+        condition: service_started
+    networks: [app]
+
+networks:
+  app:
+
+volumes:
+  postgres-services:
+  postgres-app:
+  n8n:
+  evolution:
+  redis:

@@ -1,0 +1,7 @@
+﻿[*.cs]
+
+# IDE0320: Tornar a função anônima estática
+dotnet_diagnostic.IDE0320.severity = none
+
+# CS8619: A anulabilidade de tipos de referência no valor não corresponde ao tipo de destino.
+dotnet_diagnostic.CS8619.severity = none

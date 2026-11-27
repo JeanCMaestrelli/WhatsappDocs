@@ -1,0 +1,31 @@
+{{ (() => {
+  const dados = $json.jsonExtraido;
+  const imagem = $('Imagem').item.json;
+  const ausentes = ['', 'null', 'undefined', 'n/a', 'na', 'não informado',
+    'nao informado', 'não encontrado', 'nao encontrado', 'ilegível',
+    'ilegivel', 'não identificado', 'nao identificado'];
+  const texto = valor => {
+    if (valor === null || valor === undefined) return null;
+    if (typeof valor !== 'string' && typeof valor !== 'number') return null;
+    const resultado = String(valor).trim();
+    return ausentes.includes(resultado.toLocaleLowerCase('pt-BR')) ? null : resultado;
+  };
+  const duracao = texto(dados.afastamento?.duracao_dias);
+  const dias = duracao !== null && Number.isInteger(Number(duracao)) && Number(duracao) > 0
+    ? Number(duracao) : null;
+  return [
+    texto(dados.paciente),
+    texto(dados.profissional?.nome),
+    texto(dados.profissional?.cr),
+    texto(dados.profissional?.uf),
+    texto(dados.hospital),
+    texto(dados.data_emissao),
+    texto(dados.cid),
+    texto(dados.afastamento?.inicio),
+    dias,
+    texto($json.celular ?? imagem.celular),
+    dados.status,
+    texto(imagem.mimetype),
+    imagem.imagem
+  ];
+})() }}

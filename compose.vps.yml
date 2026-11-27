@@ -1,0 +1,9 @@
+# Sobrepor compose.test.yml na VPS: as imagens da aplicação são carregadas por docker load.
+# Evita compilar no servidor com 2 GB de RAM.
+services:
+  backend:
+    build: !reset null
+  migrate:
+    build: !reset null
+  frontend:
+    build: !reset null

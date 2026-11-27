@@ -1,0 +1,13 @@
+# Incluir por ultimo e carregar deploy/.env.registry junto do .env da VPS.
+# Um repositorio privado com tags independentes para cada aplicacao.
+services:
+  frontend:
+    image: ${DOCKERHUB_IMAGE:?Defina DOCKERHUB_IMAGE em deploy/.env.registry}:frontend-${FRONTEND_VERSION:?Defina FRONTEND_VERSION}
+  backend:
+    image: ${DOCKERHUB_IMAGE:?Defina DOCKERHUB_IMAGE em deploy/.env.registry}:backend-${BACKEND_VERSION:?Defina BACKEND_VERSION}
+    environment:
+      Conferencia__BaseUrl: ${CONFERENCIA_BASE_URL:-http://127.0.0.1:8088}
+  migrate:
+    image: ${DOCKERHUB_IMAGE:?Defina DOCKERHUB_IMAGE em deploy/.env.registry}:backend-${BACKEND_VERSION:?Defina BACKEND_VERSION}
+    environment:
+      Conferencia__BaseUrl: ${CONFERENCIA_BASE_URL:-http://127.0.0.1:8088}

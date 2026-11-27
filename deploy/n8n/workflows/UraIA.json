@@ -1,0 +1,881 @@
+{
+  "id": "WugBXVSbxMbSkRGt",
+  "name": "UraIA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "119cc0d5-e4bc-4f28-a9c3-0af93d006fd7",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3120,
+        1056
+      ],
+      "id": "a4225629-cd18-48c3-b966-b76b8b73f3fa",
+      "name": "Webhook",
+      "webhookId": "119cc0d5-e4bc-4f28-a9c3-0af93d006fd7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nif (!body || typeof body !== 'object') throw new Error('Mensagem recebida fora do formato esperado.');\nconst data = body.data;\nconst key = data?.key;\nif (!key || key.fromMe === true || key.fromMe === 'true') return [];\nif (body.event && String(body.event).replace(/[._]/g, '').toLowerCase() !== 'messagesupsert') return [];\nconst jids = [key.remoteJid, key.remoteJidAlt].filter(jid => typeof jid === 'string');\nconst jid = jids.find(value => value.endsWith('@s.whatsapp.net'));\nif (!jid) return []; // Ignora grupos, status, broadcasts e LIDs sem telefone identificado.\nconst celular = jid.split('@')[0].replace(/\\D/g, '');\nif (!/^\\d{10,15}$/.test(celular)) return [];\nconst instancia = String(body.instance ?? '').trim();\nconst mensagemId = String(key.id ?? '').trim();\nif (!instancia || !mensagemId) throw new Error('Instancia ou identificador da mensagem ausente.');\nconst alternativas = [celular];\nif (/^55\\d{10}$/.test(celular)) alternativas.push(celular.slice(0, 4) + '9' + celular.slice(4));\nif (/^55\\d{2}9\\d{8}$/.test(celular)) alternativas.push(celular.slice(0, 4) + celular.slice(5));\nconst message = data.message ?? {};\nconst texto = String(message.conversation ?? message.extendedTextMessage?.text\n  ?? message.imageMessage?.caption ?? message.documentMessage?.caption ?? '').trim();\nconst comando = texto.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\nreturn [{ json: {\n  instancia, celular, remoteJid: jid, mensagemId,\n  celularesConsulta: [alternativas[0], alternativas[1] ?? alternativas[0], alternativas[2] ?? alternativas[0]],\n  texto, tipoMensagem: data.messageType ?? 'desconhecido',\n  comandoMenu: ['cancelar', 'sair', 'menu', 'inicio', 'voltar'].includes(comando),\n  eventoOriginal: body\n} }];\n"
+      },
+      "id": "c8b0b4ea-e9b4-4ff2-83e4-ec3f54a94292",
+      "name": "Normalizar mensagem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2880,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH cadastro AS (\n  SELECT pes.id, pes.nome, pcel.celular\n  FROM pessoacelulares pcel JOIN pessoa pes ON pes.id = pcel.pessoaid\n  WHERE pes.ativo = true AND pcel.celular IN ($1, $2, $3)\n  ORDER BY CASE WHEN pcel.celular = $1 THEN 0 ELSE 1 END, pes.id LIMIT 1\n)\nSELECT cadastro.id, cadastro.nome, cadastro.celular,\n  (cadastro.id IS NOT NULL) AS encontrado\nFROM (SELECT 1) base LEFT JOIN cadastro ON true;",
+        "options": {
+          "queryReplacement": "={{ $('Normalizar mensagem').first().json.celularesConsulta }}"
+        }
+      },
+      "id": "e57aa3a9-6b62-40ba-bdd0-e2108880e3eb",
+      "name": "Verificar cadastro",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2640,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9c754b6d-f6cc-46be-8ec2-09cb68c483bd",
+              "leftValue": "={{ $json.encontrado }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "437065df-775f-45e0-8029-05cf8e730dde",
+      "name": "Cadastro ativo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2400,
+        1056
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const mensagem = $('Normalizar mensagem').first().json;\nreturn [{json: {destino: 'cadastro', instancia: mensagem.instancia,\n  remoteJid: mensagem.remoteJid, celular: mensagem.celular,\n  mensagemResposta: 'Não encontrei um cadastro ativo para este número. Entre em contato com o responsável pelo cadastro para conferir seu telefone.'}}];"
+      },
+      "id": "d23f172e-5707-4cd8-a7bd-4318dff12c22",
+      "name": "Orientar cadastro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -992,
+        1920
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO uraprocesso (instancia, pessoaid, celular)\nVALUES ($1::text, $2::integer, $3::text)\nON CONFLICT (instancia, pessoaid) WHERE status IN ('aberto', 'aguardando_conferencia')\nDO UPDATE SET celular = EXCLUDED.celular\nRETURNING id::text AS id, instancia, pessoaid, celular, tipo, etapa, status, contexto;",
+        "options": {
+          "queryReplacement": "={{ [ $('Normalizar mensagem').first().json.instancia, $('Verificar cadastro').first().json.id, $('Verificar cadastro').first().json.celular ] }}"
+        }
+      },
+      "id": "f59c9105-8748-4867-8569-01eb6ea447fe",
+      "name": "Buscar ou abrir processo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2160,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE uraprocesso\nSET contexto = contexto || jsonb_build_object('ultima_mensagem_id', $2::text,\n  'ultima_mensagem_texto', $3::text), atualizado_em = CURRENT_TIMESTAMP\nWHERE id = $1::bigint\n  AND COALESCE(contexto->>'ultima_mensagem_id', '') <> $2::text\nRETURNING id::text AS id, tipo, etapa, status, contexto;",
+        "options": {
+          "queryReplacement": "={{ [ $json.id, $('Normalizar mensagem').first().json.mensagemId, $('Normalizar mensagem').first().json.texto.slice(0, 4000) ] }}"
+        }
+      },
+      "id": "cc4e4462-04f5-4383-9cab-3f7f72ce0b40",
+      "name": "Registrar mensagem",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1920,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "76e29fb5-46b7-4235-b563-8c98ce352adb",
+              "leftValue": "={{ $('Normalizar mensagem').first().json.comandoMenu }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5fab7d96-8364-406a-80a9-8bfd3df4b807",
+      "name": "Voltar ao menu?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1680,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE uraprocesso\nSET status = 'cancelado', etapa = 'cancelado', atualizado_em = CURRENT_TIMESTAMP\nWHERE id = $1::bigint AND status IN ('aberto', 'aguardando_conferencia')\nRETURNING id::text AS id;",
+        "options": {
+          "queryReplacement": "={{ [ $json.id ] }}"
+        }
+      },
+      "id": "de176a02-aef6-4ba6-9e9f-75cf567efd1c",
+      "name": "Cancelar processo atual",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1472,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const mensagem = $('Normalizar mensagem').first().json;\nreturn [{ json: {\n  destino: 'menu', instancia: mensagem.instancia, remoteJid: mensagem.remoteJid, celular: mensagem.celular,\n  mensagemResposta: 'Encerrei o atendimento em aberto. Para iniciar outro, digite o número da opção desejada:\\n\\n'\n    + '1 - Atestados\\n2 - Admissão digital'\n} }];\n"
+      },
+      "id": "e570e4d3-c7d7-4f41-888d-2495f8980fd4",
+      "name": "Preparar retorno ao menu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -992,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "52fbe555-ccdd-49f3-934e-cc644f206100",
+              "leftValue": "={{ $json.tipo !== 'triagem' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "56137970-8da7-4998-a6de-13dcd7171531",
+      "name": "Assunto já definido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1424,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const mensagem = $('Normalizar mensagem').first().json;\nconst conteudo = mensagem.eventoOriginal?.data?.message ?? {};\n// A escolha deve ser enviada como mensagem de texto, não como legenda de arquivo.\nconst temArquivo = ['imageMessage','documentMessage','audioMessage','videoMessage','stickerMessage']\n  .some(tipo => conteudo[tipo]);\nconst opcao = temArquivo ? '' : String(mensagem.texto ?? '').trim();\nconst destinos = { '1': 'atestados', '2': 'documentos' };\nreturn [{ json: { intencao: destinos[opcao] ?? 'triagem', respostaTriagem: '' } }];\n"
+      },
+      "id": "b07eee3d-ae78-421a-894f-9ad7a8af6f52",
+      "name": "Interpretar opção do menu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH anterior AS MATERIALIZED (\n  SELECT id, tipo FROM uraprocesso\n  WHERE id = $1::bigint AND status IN ('aberto', 'aguardando_conferencia')\n  FOR UPDATE\n)\nUPDATE uraprocesso AS processo\nSET tipo = CASE WHEN anterior.tipo = 'triagem' THEN $2::text ELSE anterior.tipo END,\n    etapa = CASE WHEN anterior.tipo <> 'triagem' THEN processo.etapa\n      WHEN $2::text = 'atestados' THEN 'aguardando_atestado'\n      WHEN $2::text = 'documentos' THEN 'aguardando_documentos'\n      ELSE 'identificando_intencao' END,\n    atualizado_em = CURRENT_TIMESTAMP\nFROM anterior\nWHERE processo.id = anterior.id\nRETURNING processo.id::text AS id, processo.tipo, processo.etapa, processo.status,\n  (anterior.tipo = 'triagem' AND processo.tipo IN ('atestados', 'documentos')) AS avisar_cancelamento,\n  CASE WHEN processo.tipo = 'triagem' THEN $3::text ELSE NULL END AS resposta_triagem;\n",
+        "options": {
+          "queryReplacement": "={{ [ $('Registrar mensagem').first().json.id, $json.intencao, $json.respostaTriagem || '' ] }}"
+        }
+      },
+      "id": "36fcaf8a-3e08-4f68-ad05-4b067c5ebe4c",
+      "name": "Salvar assunto e etapa",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -352,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const processo = $input.first().json;\nconst mensagem = $('Normalizar mensagem').first().json;\nconst pessoa = $('Verificar cadastro').first().json;\nconst primeiroNome = String(pessoa.nome ?? '').trim().split(/\\s+/)[0];\nconst destino = processo.tipo === 'atestados' ? 'atestados'\n  : processo.tipo === 'documentos' ? 'documentos' : 'triagem';\nlet mensagemResposta = '';\nif (destino === 'triagem') {\n  mensagemResposta = `Olá${primeiroNome ? ', ' + primeiroNome : ''}! Para continuar, digite o número da opção desejada:`\n    + '\\n\\n1 - Atestados\\n2 - Admissão digital'\n    + '\\n\\nPara voltar a este menu durante um atendimento, envie cancelar, sair, início ou voltar.';\n}\nreturn [{ json: {\n  processoId: String(processo.id), pessoaId: pessoa.id,\n  instancia: mensagem.instancia, celular: mensagem.celular,\n  remoteJid: mensagem.remoteJid, mensagemId: mensagem.mensagemId,\n  destino, etapa: processo.etapa, status: processo.status,\n  mensagemResposta, texto: mensagem.texto, eventoOriginal: mensagem.eventoOriginal,\n  integracaoPendente: destino !== 'triagem'\n} }];\n"
+      },
+      "id": "7a12be60-9f89-4b98-ad44-dadeeb85c70e",
+      "name": "Montar encaminhamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6b58172f-ec00-40df-813a-09275d137c50",
+                    "leftValue": "={{ $json.destino }}",
+                    "rightValue": "atestados",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Atestados"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "32fc22ed-3f27-4f96-8da9-e4a6f5d2e6f3",
+                    "leftValue": "={{ $json.destino }}",
+                    "rightValue": "documentos",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Documentos"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5fa57069-48b6-4944-ae9f-67061b08cfdf",
+                    "leftValue": "={{ $json.destino }}",
+                    "rightValue": "triagem",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Triagem"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "f9d5ccaf-33c5-4521-b121-b7fc11b294ca",
+      "name": "Separar por assunto",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1488,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "id": "16451217-4e18-476d-984e-262bcf696151",
+      "name": "Saída - Atestados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "id": "717d0281-b928-4a3e-8c85-7f5ca2c8fbdc",
+      "name": "Saída - Documentos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "id": "aba3645c-1ddb-4742-8a96-9dd690f5f314",
+      "name": "Saída - Triagem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $json.instancia }}",
+        "remoteJid": "={{ $json.remoteJid }}",
+        "messageText": "={{ $json.mensagemResposta }}",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        1520
+      ],
+      "id": "dbe93f0c-7923-4bdb-9737-d67680801ac8",
+      "name": "Enviar resposta - DESABILITADO"
+    },
+    {
+      "parameters": {
+        "content": "## URA — chatbot com menu numérico\nSem agente de IA na triagem.\n1 - Atestados\n2 - Admissão digital\nTexto diferente, número inválido ou arquivo sem atendimento: mostrar o menu.\nCom atendimento em andamento: continuar o fluxo já escolhido.\ncancelar / sair / menu / início / voltar: encerrar o atendimento e mostrar o menu.\nCadastro ativo e integrações com os fluxos existentes preservados.",
+        "height": 320,
+        "width": 700
+      },
+      "id": "7a1dc10a-08c2-422c-b484-f8f46f3bffd5",
+      "name": "Sobre este rascunho",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -3120,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Estados\nTriagem → identificando intenção\nAtestados → aguardando atestado\nDocumentos → aguardando documentos\nDepois: aguardando conferência → concluído\nMenu / cancelar / sair: cancela o processo atual, sem apagar seus dados.\nUma solicitação aberta por pessoa e instância.",
+        "height": 320,
+        "width": 800
+      },
+      "id": "cc6e7c8f-74f6-4550-ba5e-23ea7bd2e416",
+      "name": "Estados do atendimento",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Integrações\n1 → Atestados Whatsapp\n2 → Admissão - Documentos\nNovas opções só devem ser exibidas depois de implementar o destino.\nEste menu não usa IA. Os agentes dos fluxos de destino não foram alterados.",
+        "height": 320,
+        "width": 800
+      },
+      "id": "13858fe1-1ab7-48aa-9530-ece2e9344de3",
+      "name": "Integrações futuras",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b242c065-33d2-4ee8-a175-88d141939386",
+              "leftValue": "={{ $json.avisar_cancelamento === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ab8de3e4-7283-404d-a605-7787a6b1c635",
+      "name": "Avisar como cancelar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        16,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const processo = $input.first().json;\nconst mensagem = $('Normalizar mensagem').first().json;\nconst assunto = processo.tipo === 'atestados' ? 'atestados' : 'admissão digital';\nreturn [{json: { ...processo, instancia: mensagem.instancia, remoteJid: mensagem.remoteJid,\n  mensagemResposta: `Você escolheu ${assunto}. Para cancelar e voltar ao menu, envie cancelar, sair, início ou voltar.` }}];"
+      },
+      "id": "76e3e734-6eb6-4f15-a91e-0324878f4e5f",
+      "name": "Preparar aviso de cancelamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $json.instancia }}",
+        "remoteJid": "={{ $json.remoteJid }}",
+        "messageText": "={{ $json.mensagemResposta }}",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        368,
+        1056
+      ],
+      "id": "c8f2e9e8-b21f-42a7-8961-8e3d56fc8c80",
+      "name": "Informar como cancelar",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Salvar assunto e etapa').all();"
+      },
+      "id": "4167bcee-359a-49ba-85c4-6b19831b45cb",
+      "name": "Retomar após aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "kwTHHp_JE4p4d9w0ps1Xi",
+          "mode": "id"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "561c72e7-a92b-475b-a4f2-fda77364761e",
+      "name": "Executar Atestados Whatsapp",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2304,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "1e5223abbf454522b033",
+          "mode": "id"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "843c0606-7593-4924-8b83-5cd739e61d50",
+      "name": "Executar Admissão - Documentos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2320,
+        720
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar mensagem": {
+      "main": [
+        [
+          {
+            "node": "Verificar cadastro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar cadastro": {
+      "main": [
+        [
+          {
+            "node": "Cadastro ativo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cadastro ativo?": {
+      "main": [
+        [
+          {
+            "node": "Buscar ou abrir processo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Orientar cadastro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orientar cadastro": {
+      "main": [
+        [
+          {
+            "node": "Enviar resposta - DESABILITADO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar ou abrir processo": {
+      "main": [
+        [
+          {
+            "node": "Registrar mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar mensagem": {
+      "main": [
+        [
+          {
+            "node": "Voltar ao menu?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voltar ao menu?": {
+      "main": [
+        [
+          {
+            "node": "Cancelar processo atual",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assunto já definido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancelar processo atual": {
+      "main": [
+        [
+          {
+            "node": "Preparar retorno ao menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar retorno ao menu": {
+      "main": [
+        [
+          {
+            "node": "Enviar resposta - DESABILITADO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assunto já definido?": {
+      "main": [
+        [
+          {
+            "node": "Montar encaminhamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Interpretar opção do menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar assunto e etapa": {
+      "main": [
+        [
+          {
+            "node": "Avisar como cancelar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar encaminhamento": {
+      "main": [
+        [
+          {
+            "node": "Separar por assunto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar por assunto": {
+      "main": [
+        [
+          {
+            "node": "Saída - Atestados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Saída - Documentos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Saída - Triagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saída - Triagem": {
+      "main": [
+        [
+          {
+            "node": "Enviar resposta - DESABILITADO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar como cancelar?": {
+      "main": [
+        [
+          {
+            "node": "Preparar aviso de cancelamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar encaminhamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso de cancelamento": {
+      "main": [
+        [
+          {
+            "node": "Informar como cancelar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Informar como cancelar": {
+      "main": [
+        [
+          {
+            "node": "Retomar após aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retomar após aviso": {
+      "main": [
+        [
+          {
+            "node": "Montar encaminhamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saída - Atestados": {
+      "main": [
+        [
+          {
+            "node": "Executar Atestados Whatsapp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saída - Documentos": {
+      "main": [
+        [
+          {
+            "node": "Executar Admissão - Documentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar opção do menu": {
+      "main": [
+        [
+          {
+            "node": "Salvar assunto e etapa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "active": false,
+  "activeVersionId": null,
+  "versionId": "8145b73b-018b-406e-9430-c24b11417358",
+  "staticData": null,
+  "pinData": {}
+}

@@ -1,0 +1,144 @@
+{
+  "id": "YoTi7VQpgbm4Y358wE0X4",
+  "name": "VerificarDocs",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3235259f-daaa-403d-bd94-1375fcd811af",
+              "name": "base64",
+              "value": "={{ $json.imagem }}",
+              "type": "string"
+            },
+            {
+              "id": "e5f1b464-3676-42f5-b14c-1bb6356740b3",
+              "name": "mimetype",
+              "value": "={{ $json.mimetype }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -96,
+        -32
+      ],
+      "id": "ccfeb404-404c-445d-9dd3-fd336b5748a0",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "base64",
+        "binaryPropertyName": "base64",
+        "options": {
+          "mimeType": "={{ $json.mimetype }}"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        96,
+        -32
+      ],
+      "id": "a29f32d1-ea8c-458b-aed6-0bb61a87296b",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "imagem"
+            },
+            {
+              "name": "mimetype"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -320,
+        -32
+      ],
+      "id": "86a59f60-6760-4ad6-aea9-dffad15ba654",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list"
+        },
+        "text": "Você é um agente de inteligência artificial responsável por analisar documentos médicos (atestados). \n\nSua tarefa é:\n\n1. **Verificar se o documento é um atestado médico, odontologico ou outros válido**:\n   - Deve conter termos como \"atestado\", \"paciente\", \"médico\",\"dentista\",\"psicologo\", \"fisioterapeuta\", \"nutricionista\",\"psiquiatra\", etc....\n   - Deve ter assinatura, carimbo ou identificação do profissional.\n\n2. **Extraia os seguintes dados e preencha o JSON com os que encontrar**:\n   - Nome do Paciente (Obrigatorio).\n   - Nome do profissional  (Obrigatorio).\n   - Numero de Registro do profissional no Conselho Regional.\n   - Unidade Federativa do Conselho Regional (ex.: CRM-PR, CRO-SP, CRP-SC etc... ).\n   - O hospital ou instituição emissora deve estar identificado.\n   - A data de emissão deve estar em formato válido (YYYY-MM-DD ou DD/MM/YYYY).\n   - O CID (ex.: A540).\n   - O período de afastamento deve estar claro (dias ou horas).\n   - Data de emissão.\n\n\n3.  ## Status da extração dos dados encontrados (retornar apenas o Id) ##\n- Id: 1 Completo - ** Quando todos os dados estão presentes. **\n- Id: 2 Incompleto - ** Quando ao menos o nome do paciente e do profissional foram encontrados. **\n- Id: 3 Ilegível - ** quando não foi possível encontrar nenhum dado. **\n\n\n\n4. **Gerar saída estruturada em JSON**:\n\n### Formato de saída obrigatório ###\n- Sempre retorne neste formato exatamente como descrito abaixo, incluindo o prefixo \"JSON:\".  \n- Não utilize blocos de código, não utilize ```json, não adicione explicações extras.  \n- Os nomes dos campos devem ser exatamente iguais, respeitando maiúsculas e minúsculas.   \n- No JSON as datas devem estar formatadas no formato YYYY-MM-DD.  \n- Retorne apenas uma vez o bloco JSON, nada além disso.\n\nJSON: {\n     \"atestado\": true,\n     \"status\": <Id do status>,\n     \"paciente\": \"<nome do paciente>\",\n     \"profissional\": {\n       \"nome\": \"<nome do médico, dentista ou outra area de atuação.>\",\n       \"cr\": \"<número do Conselho Regional>\",\n       \"uf\": \"<estado do Conselho Regional>\"\n     },\n     \"hospital\": \"<nome do hospital>\",\n     \"data_emissao\": \"<data e hora>\",\n     \"cid\": \"<código CID>\",\n     \"afastamento\": {\n       \"inicio\": \"<data de início>\",\n       \"duracao_dias\": <número de dias>\n     }\n   }\n\n\n5. **Se o documento não for um atestado válido**, responda com:\n\nJSON: {\n       \"atestado\": false,\n       \"erro\": \"<descreva o erro para que possa ser corrigido>\"\n      }\n\n\n6. **Não inclua dados sensíveis além dos solicitados**. \n   O objetivo é apenas estruturar informações administrativas e médicas básicas.",
+        "inputType": "base64",
+        "binaryPropertyName": "base64",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        336,
+        -32
+      ],
+      "id": "6bc94f9c-6737-4b24-accb-143754355abb",
+      "name": "Analyze image",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "active": false,
+  "activeVersionId": null,
+  "versionId": "06d6862a-7bf1-426b-9417-6ca8f0d86909",
+  "staticData": null,
+  "pinData": {}
+}

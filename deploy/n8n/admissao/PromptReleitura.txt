@@ -1,0 +1,7 @@
+Esta é uma segunda leitura independente da mesma foto. Examine novamente todas as faces, considerando o texto nas orientações de 0, 90, 180 e 270 graus.
+
+Dê atenção especial ao nome do titular e ao campo explicitamente identificado como CPF. Leia os algarismos diretamente da imagem e confira a sequência completa, inclusive zeros iniciais e dígitos finais. Não confunda nome com filiação, CPF com RG, nem dígitos pequenos com manchas do fundo.
+
+Você não recebe o CPF cadastrado nem a resposta anterior. Não tente adivinhar esses valores, não calcule dígitos verificadores para corrigir a transcrição e não preencha dados por suposição. Se a foto não permitir uma leitura segura, use null. Extraia novamente o objeto inteiro, sem aproveitar uma leitura anterior.
+
+Siga também as regras de extração e o contrato JSON abaixo:

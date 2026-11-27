@@ -1,0 +1,61 @@
+import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { DOMWrapper, mount } from '@vue/test-utils'
+import ImageViewer from './ImageViewer.vue'
+
+describe('visualizador de imagem', () => {
+  it('arrasta a imagem ampliada e encerra o arraste ao soltar ou cancelar', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const wrapper = mount(ImageViewer, { attachTo: container, props: { src: 'imagem1', title: 'Imagem 1', hasPrevious: false, hasNext: false } })
+    const dialog = new DOMWrapper(document.body.querySelector<HTMLElement>('.image-viewer')!)
+    const stage = dialog.get('.viewer-stage').element as HTMLElement
+    stage.setPointerCapture = vi.fn()
+    stage.hasPointerCapture = vi.fn().mockReturnValue(true)
+    stage.releasePointerCapture = vi.fn()
+    const pointer = (type: string, x: number, y: number) => dialog.get('.viewer-stage').trigger(type, { clientX: x, clientY: y, button: 0, pointerId: 1, isPrimary: true })
+    stage.scrollLeft = 200; stage.scrollTop = 150
+    await pointer('pointerdown', 100, 100); await pointer('pointermove', 130, 120)
+    expect(stage.scrollLeft).toBe(200)
+    await dialog.get('[aria-label="Aumentar zoom"]').trigger('click')
+    expect(dialog.get('.viewer-stage').classes()).toContain('can-pan')
+    await pointer('pointerdown', 100, 100); await pointer('pointermove', 130, 120)
+    expect(stage.setPointerCapture).toHaveBeenCalledWith(1)
+    await nextTick()
+    expect(stage.scrollLeft).toBe(170)
+    expect(stage.scrollTop).toBe(130)
+    expect(stage.setPointerCapture).toHaveBeenCalledWith(1)
+    expect(dialog.get('.viewer-stage').classes()).toContain('dragging')
+    await pointer('pointerup', 130, 120); await pointer('pointermove', 160, 140)
+    expect(stage.scrollLeft).toBe(170)
+    expect(stage.releasePointerCapture).toHaveBeenCalledWith(1)
+    await pointer('pointerdown', 100, 100); await pointer('pointercancel', 100, 100)
+    await nextTick()
+    expect(dialog.get('.viewer-stage').classes()).not.toContain('dragging')
+    wrapper.unmount()
+    container.remove()
+  })
+  it('amplia, rotaciona, restaura e permite fechar pelo teclado', async () => {
+    const wrapper = mount(ImageViewer, { props: { src: 'data:image/jpeg;base64,/9j/', title: 'Imagem 1', hasPrevious: false, hasNext: true }, global: { stubs: { Teleport: true } } })
+    await wrapper.get('[aria-label="Aumentar zoom"]').trigger('click')
+    expect(wrapper.text()).toContain('125%')
+    await wrapper.get('[aria-label="Rotacionar para a direita"]').trigger('click')
+    expect(wrapper.get('img').attributes('style')).toContain('rotate(90deg)')
+    await wrapper.get('[aria-label="Restaurar visualização"]').trigger('click')
+    expect(wrapper.text()).toContain('100%')
+    expect(wrapper.get('img').attributes('style')).toContain('rotate(0deg)')
+    await wrapper.get('[role="dialog"]').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  })
+  it('emite navegação e restaura zoom quando a imagem muda', async () => {
+    const wrapper = mount(ImageViewer, { props: { src: 'imagem1', title: 'Imagem 1', hasPrevious: false, hasNext: true }, global: { stubs: { Teleport: true } } })
+    expect(wrapper.get('[aria-label="Imagem anterior"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[aria-label="Próxima imagem"]').trigger('click')
+    expect(wrapper.emitted('next')).toHaveLength(1)
+    await wrapper.get('[aria-label="Aumentar zoom"]').trigger('click')
+    await wrapper.setProps({ src: 'imagem2', title: 'Imagem 2' })
+    expect(wrapper.text()).toContain('100%')
+    wrapper.unmount()
+  })
+})

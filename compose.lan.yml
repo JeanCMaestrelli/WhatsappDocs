@@ -1,0 +1,5 @@
+# Acesso local pelo celular. Combinar somente com a stack de teste.
+services:
+  frontend:
+    ports:
+      - "${LAN_IP:?Informe o IP local do computador}:${FRONTEND_PORT:-8088}:80"

@@ -1,0 +1,17 @@
+# Acrescenta o acesso pela VPN; as portas 127.0.0.1 do arquivo base permanecem.
+# A interface WireGuard precisa estar ativa com o IP 127.0.0.1 antes da subida.
+services:
+  frontend:
+    ports:
+      - "127.0.0.1:8088:80"
+  n8n:
+    ports:
+      - "127.0.0.1:5680:5678"
+    environment:
+      N8N_HOST: 127.0.0.1
+      N8N_EDITOR_BASE_URL: http://127.0.0.1:5680/
+  evolution:
+    ports:
+      - "127.0.0.1:8089:8080"
+    environment:
+      SERVER_URL: http://127.0.0.1:8089

@@ -1,0 +1,22 @@
+{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+	# O candidato usa o token individual. Os endpoints administrativos continuam
+	# protegidos pela autenticação da demonstração.
+	@conferencia path_regexp conferencia ^/api/Conferencia(/confirmar|/documentos/[0-9]+)?$
+	handle @conferencia {
+		header Cache-Control "no-store"
+		header Referrer-Policy "no-referrer"
+		reverse_proxy frontend:80
+	}
+	@formulario path_regexp formulario ^/(conferencia/?|assets/[A-Za-z0-9_-]+[.](js|css|woff2?|png|svg|ico))$
+	handle @formulario {
+		header Referrer-Policy "no-referrer"
+		reverse_proxy frontend:80
+	}
+	handle {
+		basic_auth {
+			{$DEMO_USER} {$DEMO_PASSWORD_HASH}
+		}
+		reverse_proxy frontend:80
+	}
+}
