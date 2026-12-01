@@ -60,6 +60,7 @@ public class AdmissaoController(AdmissaoRepository repository,ILogger<AdmissaoCo
                 "inexistente" => NotFound(new {error="Solicitação não encontrada."}),
                 "conflito" => Conflict(new {error="Esta solicitação foi alterada ou já foi encerrada. Feche e abra novamente para consultar os dados atuais."}),
                 "pendentes" => BadRequest(new {error="Receba a CNH ou RG e CPF, o comprovante de residência e a Carteira de Trabalho Digital em PDF antes de confirmar a conferência."}),
+                "novos_documentos" => BadRequest(new {error="Receba o título de eleitor e, para sexo masculino, o certificado de reservista ou de dispensa com número e série. Se o sexo ainda não estiver identificado, informe-o no atendimento antes de confirmar."}),
                 "dados_complementares" => BadRequest(new {error=AdmissaoValidation.OrientacaoComplementares}),
                 _ => Ok(new {isOk=true})
             };

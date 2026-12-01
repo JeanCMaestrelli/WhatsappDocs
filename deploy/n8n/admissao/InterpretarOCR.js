@@ -26,7 +26,7 @@ function extrairComplementares(doc) {
 
 const retorno = $input.first().json;
 const rejeitar = (resultado, feedback) => [{json: {dados: {}, identificados: [], completos: [], validado: false, resultado, feedback,
-  releituraNecessaria: ['falha_leitura','nao_identificado','identificacao_incompleta','cpf_invalido','divergencia_cpf','cnh_incompleta'].includes(resultado)}}];
+  releituraNecessaria: ['falha_leitura','nao_identificado','identificacao_incompleta','cpf_invalido','divergencia_cpf','cnh_incompleta','titulo_incompleto','reservista_incompleto','documento_incompleto','divergencia_titular'].includes(resultado)}}];
 function textos(valor) {
   if (Array.isArray(valor)) return valor.flatMap(textos);
   if (!valor || typeof valor !== 'object') return [];
@@ -49,6 +49,7 @@ const clean = value => {
   return ['null','n/a','nao informado','nao encontrado','ilegivel','desconhecido'].includes(normal) ? null : text;
 };
 const digits = value => clean(value)?.replace(/\D/g, '') ?? null;
+const numeroDocumento = value => /^[0-9 .-]+$/.test(clean(value) ?? '') ? clean(value).replace(/\D/g, '') : null;
 function cpfValido(cpf) {
   if (!/^\d{11}$/.test(cpf ?? '') || /^(\d)\1{10}$/.test(cpf)) return false;
   for (let tamanho = 9; tamanho <= 10; tamanho++) {
@@ -62,11 +63,21 @@ function cpfValido(cpf) {
 const cpf = digits(doc.cpf);
 const addr = doc.endereco && typeof doc.endereco === 'object' ? doc.endereco : {};
 const dados = {nome: clean(doc.nome), cpf: cpf?.length === 11 ? cpf : null, rg: clean(doc.rg)?.replace(/\s/g,'') ?? null,
-  ...extrairComplementares(doc), cnh: digits(doc.cnh), titular_comprovante: clean(doc.titular_comprovante), endereco: {
+  ...extrairComplementares(doc), cnh: digits(doc.cnh), titulo_eleitor: numeroDocumento(doc.titulo_eleitor),
+  reservista_numero: numeroDocumento(doc.reservista_numero), reservista_serie: clean(doc.reservista_serie)?.toLocaleUpperCase('pt-BR') ?? null,
+  titular_comprovante: clean(doc.titular_comprovante), endereco: {
     logradouro: clean(addr.logradouro), numero: clean(addr.numero), complemento: clean(addr.complemento),
     bairro: clean(addr.bairro), cidade: clean(addr.cidade), uf: clean(addr.uf)?.toUpperCase() ?? null,
     cep: digits(addr.cep)?.length === 8 ? digits(addr.cep) : null}};
-const identificados = Array.isArray(doc.tipos) ? [...new Set(doc.tipos.filter(t => ['cpf','rg','cnh','comprovante_residencia'].includes(t)))] : [];
+const identificados = Array.isArray(doc.tipos) ? [...new Set(doc.tipos.filter(t => ['cpf','rg','cnh','comprovante_residencia','titulo_eleitor','reservista'].includes(t)))] : [];
+// Estes documentos não substituem RG/CPF/CNH, mesmo exibindo outro identificador.
+if (identificados.includes('titulo_eleitor') || identificados.includes('reservista')) {
+  if (identificados.includes('titulo_eleitor') && identificados.includes('reservista')) return rejeitar('nao_identificado', 'Envie um documento por foto, mostrando os campos com nitidez.');
+  const tipo = identificados.includes('titulo_eleitor') ? 'titulo_eleitor' : 'reservista';
+  const erro = validarDocumentoAdicional(dados, tipo);
+  if (erro) return rejeitar(...erro);
+  return [{json: {dados, identificados: [tipo], completos: [tipo], validado: true, resultado: 'validado', feedback: '', releituraNecessaria: false}}];
+}
 if (identificados.includes('cnh')) {
   identificados.splice(0, identificados.length, 'cnh', ...identificados.filter(tipo => tipo === 'comprovante_residencia'));
 }
@@ -91,7 +102,7 @@ if (identificados.includes('cnh') && dados.nome && cpfValido(dados.cpf) && rgLeg
 const ufs = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 if (identificados.includes('comprovante_residencia') && dados.endereco.logradouro && dados.endereco.numero
     && dados.endereco.bairro && dados.endereco.cidade && ufs.includes(dados.endereco.uf) && dados.endereco.cep) completos.push('comprovante_residencia');
-if (!identificados.length) return rejeitar('nao_identificado', 'Não identifiquei RG, CPF, CNH ou comprovante de residência nessa imagem. Envie uma foto legível de um desses documentos.');
+if (!identificados.length) return rejeitar('nao_identificado', 'Não identifiquei um dos documentos do cadastro nessa imagem. Envie uma foto legível de identificação, comprovante, título de eleitor ou certificado militar. Para CTPS Digital, envie o PDF do aplicativo.');
 if (!completos.length) return rejeitar('parcial', 'Há dados obrigatórios que não consegui ler. Envie uma foto mais nítida, mostrando nome e números do documento; no RG, envie o lado em que esses dados aparecem.');
 return [{json: {dados, identificados, completos, validado: true, resultado: 'validado', feedback: '',
   releituraNecessaria: identidade && !dados.cpf}}];

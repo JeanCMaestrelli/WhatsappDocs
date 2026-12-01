@@ -2,7 +2,7 @@ import { apiBaseUrl } from './apiConfig'
 import { friendlyApiError } from '../utils/apiErrors'
 
 export interface AdmissaoDados {
-  nome: string; cpf: string; rg: string; cnh: string; celular: string
+  nome: string; cpf: string; rg: string; cnh: string; tituloEleitor: string; reservistaNumero: string; reservistaSerie: string; celular: string
   dataNascimento: string; sexo: string; nacionalidade: string; nomeMae: string
   nomePai: string; estadoCivil: string; grauInstrucao: string; raca: string
   cidadeNascimento: string; ufNascimento: string
@@ -49,7 +49,7 @@ export function situacaoAdmissao(item: Admissao) {
   if (item.status === 'aguardando_conferencia') return 'Aguardando conferência'
   return 'Recebendo documentos'
 }
-export const nomesDocumentos: Record<string, string> = { cpf: 'CPF', rg: 'RG', cnh: 'CNH', comprovante_residencia: 'Comprovante de residência', ctps_digital: 'Carteira de Trabalho Digital' }
+export const nomesDocumentos: Record<string, string> = { cpf: 'CPF', rg: 'RG', cnh: 'CNH', comprovante_residencia: 'Comprovante de residência', ctps_digital: 'Carteira de Trabalho Digital', titulo_eleitor: 'Título de eleitor', reservista: 'Reservista / Dispensa de incorporação' }
 
 export const gerarLinkConferencia = (id: number) => request<{ url: string; expiraEm: string }>(`/${id}/link`, { method: 'POST' })
 export interface ConferenciaPublica extends AdmissaoDados, DadosDependentes { versao: string; expiraEm: string; documentos: AdmissaoDocumento[] }

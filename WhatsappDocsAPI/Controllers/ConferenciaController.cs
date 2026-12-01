@@ -49,6 +49,7 @@ public class ConferenciaController(AdmissaoRepository repository,ILogger<Confere
                 "sucesso" => Ok(new {isOk=true}),
                 "conflito" => Conflict(new {error="Os dados mudaram enquanto você conferia. Reabra o link para carregar os dados atuais antes de enviar."}),
                 "pendentes" => BadRequest(new {error="Ainda faltam documentos ou dados. Entre em contato com o atendimento."}),
+                "novos_documentos" => BadRequest(new {error="Receba o título de eleitor e, para sexo masculino, o certificado de reservista ou de dispensa com número e série. Se o sexo ainda não estiver identificado, informe-o no atendimento antes de confirmar."}),
                 "dados_complementares" => BadRequest(new {error=AdmissaoValidation.OrientacaoComplementares}),
                 _ => Invalido()
             };

@@ -8,7 +8,7 @@ Aplicação para receber atestados e coletar documentos de admissão pelo WhatsA
 - Atestados com extração de dados, classificação determinística e atualização automática da lista.
 - Cadastro de pessoas e celulares normalizados com DDI e nono dígito.
 - URA com menu numérico e retomada ou cancelamento do processo.
-- Admissão com CNH ou RG + CPF, comprovante de residência e CTPS Digital em PDF.
+- Admissão com CNH ou RG + CPF, comprovante de residência, CTPS Digital e título de eleitor; certificado de reservista/dispensa solicitado por último para sexo masculino.
 - Conferência por link de 48 horas, correção de dados do titular e cadastro de dependentes.
 - Conferência interna com visualização dos documentos e controle de integração.
 
@@ -56,7 +56,7 @@ Get-Content -Raw deploy/n8n/admissao/05-estrutura-atual.sql |
   docker exec -i whatsappdocs-teste-postgres-app-1 psql -v ON_ERROR_STOP=1 -U whatsappdocs -d whatsappdocs
 ```
 
-O script `05` já contém a estrutura atual, incluindo CTPS e dependentes. Para bancos existentes, aplicar apenas as alterações pendentes, com backup prévio; consulte [CTPS Digital](deploy/n8n/admissao/CTPS-DIGITAL.md) e [dados complementares](deploy/n8n/admissao/DADOS-COMPLEMENTARES.md). Os scripts históricos de reinício dos testes apagam dados e não fazem parte da instalação.
+O script `05` já contém a estrutura atual, incluindo CTPS, dependentes, título e documento militar. Para bancos existentes, aplicar apenas as alterações pendentes, com backup prévio; consulte [CTPS Digital](deploy/n8n/admissao/CTPS-DIGITAL.md), [dados complementares](deploy/n8n/admissao/DADOS-COMPLEMENTARES.md) e [título/reservista](deploy/n8n/admissao/TITULO-RESERVISTA.md). Os scripts históricos de reinício dos testes apagam dados e não fazem parte da instalação.
 
 ### Configurar os fluxos
 

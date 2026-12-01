@@ -1,6 +1,7 @@
 {{ (() => {
   const dados = $json.jsonExtraido;
-  const imagem = $('Imagem').item.json;
+  const entrada = $('Entrada da mensagem').first().json;
+  const imagem = entrada.midia;
   const ausentes = ['', 'null', 'undefined', 'n/a', 'na', 'não informado',
     'nao informado', 'não encontrado', 'nao encontrado', 'ilegível',
     'ilegivel', 'não identificado', 'nao identificado'];
@@ -23,7 +24,7 @@
     texto(dados.cid),
     texto(dados.afastamento?.inicio),
     dias,
-    texto($json.celular ?? imagem.celular),
+    texto($json.celular ?? entrada.celular),
     dados.status,
     texto(imagem.mimetype),
     imagem.imagem

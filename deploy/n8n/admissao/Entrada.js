@@ -19,7 +19,7 @@ let base64 = typeof message.base64 === 'string' ? message.base64
   : typeof body?.data?.message?.base64 === 'string' ? body.data.message.base64 : '';
 base64 = base64.replace(/^data:[^;,]+;base64,/, '').replace(/\s/g, '');
 let tipoEntrada = tipoBloqueado || media ? 'arquivo_invalido' : 'texto';
-let motivo = 'Envie fotos em JPG, PNG ou WebP. Para a Carteira de Trabalho Digital, envie o PDF exportado pelo aplicativo. Limite de 10 MB por arquivo.';
+let motivo = 'Envie fotos em JPG, PNG ou WebP. Para CTPS Digital ou título de eleitor, envie o PDF exportado pelo aplicativo correspondente. Limite de 10 MB por arquivo.';
 if (!tipoBloqueado && media && ['image/jpeg','image/png','image/webp','application/pdf'].includes(mime)) {
   if (!base64) motivo = 'Não consegui acessar o arquivo. Pode enviá-lo novamente?';
   else if (base64.length > 13981016) motivo = 'O arquivo ultrapassa 10 MB. Envie um arquivo menor, mantendo os dados legíveis.';
@@ -31,7 +31,7 @@ if (!tipoBloqueado && media && ['image/jpeg','image/png','image/webp','applicati
       : mime === 'application/pdf' ? bytes.subarray(0, 5).toString() === '%PDF-'
       : bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP';
     if (signatureOk && bytes.length > 0 && bytes.length <= 10485760) tipoEntrada = mime === 'application/pdf' ? 'pdf' : 'imagem';
-    else motivo = 'Não consegui abrir o arquivo. Envie novamente a foto ou o PDF original da Carteira de Trabalho Digital, com até 10 MB.';
+    else motivo = 'Não consegui abrir o arquivo. Envie novamente a foto ou o PDF original da CTPS Digital ou do e-Título, com até 10 MB.';
   }
 }
 return [{json: {processoId: entrada.processoId, pessoaId: entrada.pessoaId,

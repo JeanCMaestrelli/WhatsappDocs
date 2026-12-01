@@ -1,5 +1,17 @@
 # UraIA — estrutura minima local
 
+## Revisão local — 01/12/2026
+
+A normalização reconhece textos e comandos em envelopes temporários do WhatsApp,
+preservando o evento original encaminhado aos subfluxos. O celular é normalizado
+com DDI e nono dígito; a resposta mantém o JID recebido. Opções e cancelamento
+são aceitos como mensagens de texto, não como legendas de arquivos. A indicação
+de álbum, áudio ou vídeo mantém prioridade sobre qualquer conteúdo interno.
+
+As fontes atuais estão também na exportação em `../workflows/UraIA.json`.
+As seções de montagem abaixo registram etapas anteriores. O limite de
+deduplicação por último identificador continua descrito ao final.
+
 ## Menu numérico — 17/11/2026 (versão atual)
 
 A triagem passa a ser determinística, sem nós OpenAI/LangChain na URA:

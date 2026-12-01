@@ -160,7 +160,10 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Outros formatos"
+        }
       },
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
@@ -213,31 +216,31 @@
             {
               "id": "9c3edef5-c753-4e2f-bda6-5e6fec85f679",
               "name": "celular",
-              "value": "={{ $('Entrada da mensagem').item.json.celular }}",
+              "value": "={{ $('Entrada da mensagem').first().json.celular }}",
               "type": "string"
             },
             {
               "id": "23fdc9e1-6ced-4765-a4ce-468610c5d602",
               "name": "messageType",
-              "value": "={{ $('Entrada da mensagem').item.json.body.data.messageType }}",
+              "value": "={{ $('Entrada da mensagem').first().json.body.data.messageType }}",
               "type": "string"
             },
             {
               "id": "1f6ca3fd-8b1f-494a-8fc9-b211859187d4",
               "name": "mimetype",
-              "value": "={{ $('Entrada da mensagem').item.json.body.data.message.imageMessage.mimetype }}",
+              "value": "={{ $('Entrada da mensagem').first().json.midia.mimetype }}",
               "type": "string"
             },
             {
               "id": "c5b28fa8-ee9d-4e15-816e-df6ea307ae41",
               "name": "mensagem",
-              "value": "={{ $('Entrada da mensagem').item.json.body.data.message.imageMessage.caption }}",
+              "value": "={{ $('Entrada da mensagem').first().json.body.data.message.imageMessage?.caption ?? '' }}",
               "type": "string"
             },
             {
               "id": "03bf8cdb-f92c-442c-ad0f-77d13f735517",
               "name": "imagem",
-              "value": "={{ $('Entrada da mensagem').item.json.body.data.message.base64 }}",
+              "value": "={{ $('Entrada da mensagem').first().json.midia.imagem }}",
               "type": "string"
             }
           ]
@@ -260,25 +263,25 @@
             {
               "id": "9c3edef5-c753-4e2f-bda6-5e6fec85f679",
               "name": "celular",
-              "value": "={{ $json.body.data.key.remoteJid.split(\"@\")[0].replace(/^(\\d{4})(\\d{2})(\\d+)$/, '$19$2$3') }}",
+              "value": "={{ $('Entrada da mensagem').first().json.celular }}",
               "type": "string"
             },
             {
               "id": "23fdc9e1-6ced-4765-a4ce-468610c5d602",
               "name": "messageType",
-              "value": "={{ $json.body.data.messageType }}",
+              "value": "={{ $('Entrada da mensagem').first().json.body.data.messageType }}",
               "type": "string"
             },
             {
               "id": "57806ff6-bc5a-47ed-ab47-10e2e6551a27",
               "name": "mimetype",
-              "value": "={{ $json.body.data.message.documentMessage.mimetype }}",
+              "value": "={{ $('Entrada da mensagem').first().json.midia.mimetype }}",
               "type": "string"
             },
             {
               "id": "03bf8cdb-f92c-442c-ad0f-77d13f735517",
               "name": "imagem",
-              "value": "={{ $json.body.data.message.base64 }}",
+              "value": "={{ $('Entrada da mensagem').first().json.midia.imagem }}",
               "type": "string"
             }
           ]
@@ -301,13 +304,13 @@
             {
               "id": "9c3edef5-c753-4e2f-bda6-5e6fec85f679",
               "name": "celular",
-              "value": "={{ $json.body.data.key.remoteJid.split(\"@\")[0].replace(/^(\\d{4})(\\d{2})(\\d+)$/, '$19$2$3') }}",
+              "value": "={{ $('Entrada da mensagem').first().json.celular }}",
               "type": "string"
             },
             {
               "id": "23fdc9e1-6ced-4765-a4ce-468610c5d602",
               "name": "messageType",
-              "value": "={{ $json.body.data.messageType }}",
+              "value": "={{ $('Entrada da mensagem').first().json.body.data.messageType }}",
               "type": "string"
             }
           ]
@@ -330,13 +333,13 @@
             {
               "id": "9c3edef5-c753-4e2f-bda6-5e6fec85f679",
               "name": "celular",
-              "value": "={{ $json.body.data.key.remoteJid.split(\"@\")[0].replace(/^(\\d{4})(\\d{2})(\\d+)$/, '$19$2$3') }}",
+              "value": "={{ $('Entrada da mensagem').first().json.celular }}",
               "type": "string"
             },
             {
               "id": "23fdc9e1-6ced-4765-a4ce-468610c5d602",
               "name": "messageType",
-              "value": "={{ $json.body.data.messageType }}",
+              "value": "={{ $('Entrada da mensagem').first().json.body.data.messageType }}",
               "type": "string"
             }
           ]
@@ -359,13 +362,13 @@
             {
               "id": "9c3edef5-c753-4e2f-bda6-5e6fec85f679",
               "name": "celular",
-              "value": "={{ $json.body.data.key.remoteJid.split(\"@\")[0].replace(/^(\\d{4})(\\d{2})(\\d+)$/, '$19$2$3') }}",
+              "value": "={{ $('Entrada da mensagem').first().json.celular }}",
               "type": "string"
             },
             {
               "id": "23fdc9e1-6ced-4765-a4ce-468610c5d602",
               "name": "messageType",
-              "value": "={{ $json.body.data.messageType }}",
+              "value": "={{ $('Entrada da mensagem').first().json.body.data.messageType }}",
               "type": "string"
             }
           ]
@@ -448,7 +451,7 @@
     },
     {
       "parameters": {
-        "jsCode": "function extrairJson(output) {\n  // procura por um bloco JSON dentro do texto\n  const jsonMatch = output.match(/({[\\s\\S]*})/);\n\n  if (!jsonMatch) {\n    return { erro: \"Nenhum JSON encontrado\", conteudo: output };\n  }\n\n  let rawJson = jsonMatch[1].trim();\n\n  // limpeza básica para remover quebras de linha e espaços extras\n  rawJson = rawJson.replace(/\\n/g, \"\").replace(/\\s+/g, \" \");\n\n  try {\n    return JSON.parse(rawJson);\n  } catch (e) {\n    return { erro: \"Falha ao parsear JSON\", conteudo: rawJson };\n  }\n}\n\n// Exemplo de uso no n8n:\nconst output = $input.first().json.output; // resposta da IA\nconst jsonExtraido = extrairJson(output);\n\nreturn {\n  jsonExtraido,\n  celular: $('Imagem').first().json.celular\n};\n"
+        "jsCode": "function extrairJson(output) {\n  if (typeof output !== 'string') {\n    return { erro: 'Resposta da IA fora do formato esperado' };\n  }\n  const jsonMatch = output.match(/({[\\s\\S]*})/);\n  if (!jsonMatch) return { erro: 'Nenhum JSON encontrado', conteudo: output };\n  try {\n    const dados = JSON.parse(jsonMatch[1].trim());\n    if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {\n      return { erro: 'JSON fora do formato esperado' };\n    }\n    return dados;\n  } catch {\n    return { erro: 'Falha ao parsear JSON', conteudo: output };\n  }\n}\n\nfunction preenchido(valor) {\n  if (valor === null || valor === undefined) return false;\n  if (typeof valor !== 'string' && typeof valor !== 'number') return false;\n  const texto = String(valor).trim().toLocaleLowerCase('pt-BR');\n  return !['', 'null', 'undefined', 'n/a', 'na', 'não informado',\n    'nao informado', 'não encontrado', 'nao encontrado', 'ilegível',\n    'ilegivel', 'não identificado', 'nao identificado'].includes(texto);\n}\n\nfunction normalizarData(valor) {\n  if (typeof valor !== 'string') return null;\n  const texto = valor.trim();\n  const partes = texto.match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/);\n  const iso = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : texto;\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(iso) || Number(iso.slice(0, 4)) < 1) return null;\n  const data = new Date(iso + 'T00:00:00Z');\n  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === iso ? iso : null;\n}\n\nfunction calcularStatus(dados) {\n  // Sem o nome do paciente, o status sempre e 3.\n  if (!preenchido(dados.paciente)) return 3;\n\n  const demaisCampos = [\n    dados.profissional?.nome,\n    dados.profissional?.cr,\n    dados.profissional?.uf,\n    dados.hospital,\n    dados.data_emissao,\n    dados.cid,\n    dados.afastamento?.inicio\n  ];\n  const duracao = dados.afastamento?.duracao_dias;\n  const duracaoValida = preenchido(duracao)\n    && Number.isInteger(Number(duracao)) && Number(duracao) > 0;\n\n  // Com paciente identificado, qualquer campo ausente resulta em 2.\n  return demaisCampos.every(preenchido) && duracaoValida ? 1 : 2;\n}\n\nconst output = $input.first().json.output;\nconst jsonExtraido = extrairJson(output);\n\n// Documentos rejeitados e erros de conversao seguem o caminho existente.\nif (!jsonExtraido.erro && jsonExtraido.atestado !== false) {\n  jsonExtraido.data_emissao = normalizarData(jsonExtraido.data_emissao);\n  if (jsonExtraido.afastamento && typeof jsonExtraido.afastamento === 'object' && !Array.isArray(jsonExtraido.afastamento)) {\n    jsonExtraido.afastamento.inicio = normalizarData(jsonExtraido.afastamento.inicio);\n  }\n  jsonExtraido.status = calcularStatus(jsonExtraido);\n}\n\nreturn {\n  jsonExtraido,\n  celular: $('Entrada da mensagem').first().json.celular\n};\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -495,8 +498,10 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "BEGIN;\n\nWITH novo_atestado AS (\n  INSERT INTO atestadosmedicos \n    (paciente, profissional, num_cons_regional, cons_reg_uf, local, data_emissao, cid, afastamento_inicio, afastamento_duracao_dias, criado_em, celular, status)\n  VALUES \n    (\n      '{{ $json.jsonExtraido.paciente }}',\n      '{{ $json.jsonExtraido.profissional.nome }}',\n      '{{ $json.jsonExtraido.profissional.cr }}',\n      '{{ $json.jsonExtraido.profissional.uf }}',\n      '{{ $json.jsonExtraido.hospital }}',\n      '{{ $json.jsonExtraido.data_emissao }}',\n      '{{ $json.jsonExtraido.cid }}',\n      '{{ $json.jsonExtraido.afastamento.inicio }}',\n      {{ $json.jsonExtraido.afastamento.duracao_dias }},\n      '{{ new Date(new Date().setHours(new Date().getHours() - 3)).toISOString() }}',\n      '{{ $('Imagem').item.json.celular }}',\n      {{ $json.jsonExtraido.status }}\n    )\n  RETURNING id\n)\nINSERT INTO atestadosimagens (atestadosmedicosid, tipo, dataupload, arquivo, mimetype)\nVALUES (\n  (SELECT id FROM novo_atestado),\n  '{{ $('Imagem').item.json.mimetype }}',\n  '{{ new Date(new Date().setHours(new Date().getHours() - 3)).toISOString() }}',\n  decode('{{ $('Imagem').item.json.imagem }}','base64'),\n  '{{ $('Imagem').item.json.mimetype }}'\n)\nRETURNING atestadosmedicosid as atestadoid, true as success,'{{ $('Imagem').item.json.celular }}' as celular;  -- aqui você retorna o id do atestado inserido\n\nCOMMIT;\n",
-        "options": {}
+        "query": "WITH novo_atestado AS (\n  INSERT INTO atestadosmedicos (\n    paciente, profissional, num_cons_regional, cons_reg_uf, local,\n    data_emissao, cid, afastamento_inicio, afastamento_duracao_dias,\n    criado_em, celular, status\n  )\n  VALUES (\n    $1::text, $2::text, $3::text, $4::text, $5::text,\n    $6::date, $7::text, $8::date, $9::integer,\n    CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo',\n    $10::text, $11::integer\n  )\n  RETURNING id\n)\nINSERT INTO atestadosimagens (\n  atestadosmedicosid, tipo, dataupload, arquivo, mimetype\n)\nSELECT\n  id,\n  $12::text,\n  CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo',\n  decode($13::text, 'base64'),\n  $12::text\nFROM novo_atestado\nRETURNING atestadosmedicosid AS atestadoid, true AS success, $10::text AS celular;\n",
+        "options": {
+          "queryReplacement": "={{ (() => {\n  const dados = $json.jsonExtraido;\n  const entrada = $('Entrada da mensagem').first().json;\n  const imagem = entrada.midia;\n  const ausentes = ['', 'null', 'undefined', 'n/a', 'na', 'não informado',\n    'nao informado', 'não encontrado', 'nao encontrado', 'ilegível',\n    'ilegivel', 'não identificado', 'nao identificado'];\n  const texto = valor => {\n    if (valor === null || valor === undefined) return null;\n    if (typeof valor !== 'string' && typeof valor !== 'number') return null;\n    const resultado = String(valor).trim();\n    return ausentes.includes(resultado.toLocaleLowerCase('pt-BR')) ? null : resultado;\n  };\n  const duracao = texto(dados.afastamento?.duracao_dias);\n  const dias = duracao !== null && Number.isInteger(Number(duracao)) && Number(duracao) > 0\n    ? Number(duracao) : null;\n  return [\n    texto(dados.paciente),\n    texto(dados.profissional?.nome),\n    texto(dados.profissional?.cr),\n    texto(dados.profissional?.uf),\n    texto(dados.hospital),\n    texto(dados.data_emissao),\n    texto(dados.cid),\n    texto(dados.afastamento?.inicio),\n    dias,\n    texto($json.celular ?? entrada.celular),\n    dados.status,\n    texto(imagem.mimetype),\n    imagem.imagem\n  ];\n})() }}"
+        }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
@@ -1214,7 +1219,7 @@
         "resource": "messages-api",
         "instanceName": "={{ $('Entrada da mensagem').item.json.instancia }}",
         "remoteJid": "={{ $('Entrada da mensagem').item.json.remoteJid }}",
-        "messageText": "={{ $json.output }}",
+        "messageText": "Pode enviar uma foto legível do atestado aqui na conversa. Fotografe o documento inteiro, com boa iluminação e sem cortes.",
         "options_message": {}
       },
       "type": "n8n-nodes-evolution-api.evolutionApi",
@@ -1241,7 +1246,7 @@
     },
     {
       "parameters": {
-        "jsCode": "return $input.all().map((item, index) => {\n  const entrada = item.json;\n  const viaUra = entrada.destino === 'atestados' && !!entrada.processoId;\n  const body = viaUra ? entrada.eventoOriginal : entrada.body;\n  if (!body?.data?.key || !body?.data?.message) throw new Error('Mensagem de atestado fora do formato esperado.');\n  const key = body.data.key;\n  const remoteJid = viaUra ? entrada.remoteJid : [key.remoteJid, key.remoteJidAlt]\n    .find(jid => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net'));\n  if (!remoteJid?.endsWith('@s.whatsapp.net')) throw new Error('Telefone do remetente não identificado.');\n  let nacional = String(viaUra ? entrada.celular : remoteJid.split('@')[0]).replace(/\\D/g, '');\n  if (nacional.startsWith('55') && [12, 13].includes(nacional.length)) nacional = nacional.slice(2);\n  if (nacional.length === 10) nacional = nacional.slice(0, 2) + '9' + nacional.slice(2);\n  if (!/^[1-9]{2}9\\d{8}$/.test(nacional)) throw new Error('Celular brasileiro inválido.');\n  // Mantém imagem/base64 e os demais campos recebidos da Evolution.\n  const data = { ...body.data, message: { ...body.data.message } };\n  if (data.messageType === 'extendedTextMessage') {\n    data.messageType = 'conversation';\n    data.message.conversation = data.message.extendedTextMessage?.text ?? '';\n  }\n  return { ...item, pairedItem: { item: index }, json: {\n    body: { ...body, data }, viaUra, celular: '55' + nacional, remoteJid,\n    instancia: viaUra ? entrada.instancia : body.instance,\n    processoId: viaUra ? entrada.processoId : null,\n    pessoaId: viaUra ? entrada.pessoaId : null,\n    etapa: viaUra ? entrada.etapa : null,\n  } };\n});\n"
+        "jsCode": "return $input.all().map((item, index) => {\n  const entrada = item.json;\n  const viaUra = entrada.destino === 'atestados' && !!entrada.processoId;\n  const body = viaUra ? entrada.eventoOriginal : entrada.body;\n  if (!body?.data?.key || !body?.data?.message) throw new Error('Mensagem de atestado fora do formato esperado.');\n  const key = body.data.key;\n  const remoteJid = viaUra ? entrada.remoteJid : [key.remoteJid, key.remoteJidAlt]\n    .find(jid => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net'));\n  if (!remoteJid?.endsWith('@s.whatsapp.net')) throw new Error('Telefone do remetente não identificado.');\n  let nacional = String(viaUra ? entrada.celular : remoteJid.split('@')[0]).replace(/\\D/g, '');\n  if (nacional.startsWith('55') && [12, 13].includes(nacional.length)) nacional = nacional.slice(2);\n  if (nacional.length === 10) nacional = nacional.slice(0, 2) + '9' + nacional.slice(2);\n  if (!/^[1-9]{2}9\\d{8}$/.test(nacional)) throw new Error('Celular brasileiro inválido.');\n  // A mídia pode vir como imagem ou como arquivo de imagem, inclusive envelopada.\n  // Preserva o evento e centraliza os campos usados após a consulta de cadastro.\n  let message = body.data.message;\n  for (let depth = 0; depth < 5; depth++) {\n    const wrapped = message.documentWithCaptionMessage?.message\n      ?? message.ephemeralMessage?.message\n      ?? message.viewOnceMessage?.message\n      ?? message.viewOnceMessageV2?.message;\n    if (!wrapped || typeof wrapped !== 'object') break;\n    message = wrapped;\n  }\n  const data = { ...body.data, message: { ...message } };\n  // O evento de álbum pode conter imageMessage representando uma de suas fotos.\n  // A indicação explícita de mídia bloqueada tem prioridade sobre esse conteúdo.\n  const bloqueados = ['albumMessage', 'audioMessage', 'videoMessage'];\n  if (bloqueados.includes(body.data.messageType)) {\n    data.messageType = body.data.messageType;\n  } else if (data.message.albumMessage) {\n    data.messageType = 'albumMessage';\n  } else if (data.message.audioMessage) {\n    data.messageType = 'audioMessage';\n  } else if (data.message.videoMessage) {\n    data.messageType = 'videoMessage';\n  } else if (data.message.extendedTextMessage) {\n    data.messageType = 'conversation';\n    data.message.conversation = data.message.extendedTextMessage?.text ?? '';\n  } else if (typeof data.message.conversation === 'string') {\n    data.messageType = 'conversation';\n  } else if (data.message.imageMessage) {\n    data.messageType = 'imageMessage';\n  } else if (data.message.documentMessage) {\n    data.messageType = 'documentMessage';\n  }\n  const media = data.message.imageMessage ?? data.message.documentMessage;\n  const midia = {\n    mimetype: String(media?.mimetype ?? '').trim().toLowerCase(),\n    imagem: data.message.base64 ?? body.data.message.base64 ?? body.data.base64 ?? media?.base64 ?? null,\n  };\n  return { ...item, pairedItem: { item: index }, json: {\n    body: { ...body, data }, viaUra, celular: '55' + nacional, remoteJid,\n    instancia: viaUra ? entrada.instancia : body.instance,\n    processoId: viaUra ? entrada.processoId : null,\n    pessoaId: viaUra ? entrada.pessoaId : null,\n    etapa: viaUra ? entrada.etapa : null, midia,\n  } };\n});\n"
       },
       "id": "ce8ef1df-a044-4a79-b2f5-08de38d9ab4e",
       "name": "Entrada da mensagem",
@@ -1289,7 +1294,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE uraprocesso\nSET status = 'concluido', etapa = 'concluido', atualizado_em = CURRENT_TIMESTAMP,\n    contexto = contexto || jsonb_build_object('atestado_id', $4::integer)\nWHERE id = $1::bigint AND pessoaid = $2::integer AND instancia = $3::text\n  AND tipo = 'atestados' AND status = 'aberto' AND $5::boolean = true\nRETURNING id::text AS processo_id, status;",
+        "query": "WITH concluido AS (\n  UPDATE uraprocesso\n  SET status = 'concluido', etapa = 'concluido', atualizado_em = CURRENT_TIMESTAMP,\n      contexto = contexto || jsonb_build_object('atestado_id', $4::integer)\n  WHERE id = $1::bigint AND pessoaid = $2::integer AND instancia = $3::text\n    AND tipo = 'atestados' AND status = 'aberto' AND $5::boolean = true\n  RETURNING id::text AS processo_id, status\n)\nSELECT processo_id, status FROM concluido\nUNION ALL\nSELECT NULL::text, 'sem_processo_ura'::text\nWHERE $1::bigint IS NULL AND $5::boolean = true;",
         "options": {
           "queryReplacement": "={{ [ $('Entrada da mensagem').first().json.processoId, $('Entrada da mensagem').first().json.pessoaId, $('Entrada da mensagem').first().json.instancia, $('If2').first().json.atestadoid, $json.isOk === true ] }}"
         }
@@ -1322,6 +1327,70 @@
       "alwaysOutputData": false,
       "retryOnFail": true,
       "onError": "continueErrorOutput"
+    },
+    {
+      "id": "f821ae0a-06d7-4c7f-9b9a-f06e8f029f85",
+      "name": "Preparar imagem do atestado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        -1120
+      ],
+      "parameters": {
+        "jsCode": "// Somente imagens são aceitas pelo OCR de atestados. PDFs recebem orientação,\n// sem enviar bytes de PDF ao recurso Analyze image.\nconst entrada = $('Entrada da mensagem').first().json;\nconst imagem = entrada.midia?.imagem;\nconst mimetype = entrada.midia?.mimetype;\nconst midiaAceita = ['imageMessage', 'documentMessage'].includes(entrada.body?.data?.messageType)\n  && ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimetype)\n  && typeof imagem === 'string' && imagem.trim().length > 0;\nreturn [{ json: {\n  celular: entrada.celular, mimetype, imagem, midiaAceita,\n  mensagemResposta: midiaAceita ? ''\n    : 'Para enviar seu atestado, envie uma foto legível do documento, uma por vez. Neste atendimento não consigo analisar PDF ou outros tipos de arquivo.',\n} }];\n"
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c927b9c6-4ccc-40dc-9ac0-7043c5c6a227",
+              "leftValue": "={{ $json.midiaAceita }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -1120
+      ],
+      "id": "06a77bbd-327b-4501-b456-849294609509",
+      "name": "Imagem do atestado aceita?"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $('Entrada da mensagem').item.json.instancia }}",
+        "remoteJid": "={{ $('Entrada da mensagem').item.json.remoteJid }}",
+        "messageText": "={{ $json.mensagemResposta }}",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        912,
+        -940
+      ],
+      "id": "65bf5309-f82d-4c1f-9b49-4dd2422152c3",
+      "name": "Orientar envio de foto"
     }
   ],
   "connections": {
@@ -1379,6 +1448,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Enviar texto6",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -1397,7 +1473,7 @@
       "main": [
         [
           {
-            "node": "AI Agent",
+            "node": "Preparar imagem do atestado",
             "type": "main",
             "index": 0
           }
@@ -1408,7 +1484,7 @@
       "main": [
         [
           {
-            "node": "AI Agent",
+            "node": "Preparar imagem do atestado",
             "type": "main",
             "index": 0
           }
@@ -1559,22 +1635,12 @@
       "main": [
         [
           {
-            "node": "Enviar texto1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Enviar texto1": {
-      "main": [
-        [
-          {
             "node": "Criar Relacionamento",
             "type": "main",
             "index": 0
           }
-        ]
+        ],
+        []
       ]
     },
     "VerificarProcesso": {
@@ -1759,6 +1825,46 @@
           }
         ]
       ]
+    },
+    "Preparar imagem do atestado": {
+      "main": [
+        [
+          {
+            "node": "Imagem do atestado aceita?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Imagem do atestado aceita?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Orientar envio de foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Concluir processo da URA": {
+      "main": [
+        [
+          {
+            "node": "Enviar texto1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -1767,9 +1873,9 @@
     "callerPolicy": "workflowsFromAList",
     "callerIds": "WugBXVSbxMbSkRGt"
   },
+  "versionId": "96940984-cea8-497c-a281-1457d4b671d2",
   "active": false,
   "activeVersionId": null,
-  "versionId": "3ec97468-8dec-45ba-8bbe-9d5b853a339e",
   "staticData": null,
   "pinData": {}
 }

@@ -18,14 +18,42 @@ const mensagemId = String(key.id ?? '').trim();
 if (!instancia || !mensagemId) throw new Error('Instancia ou identificador da mensagem ausente.');
 // Consulta também os registros legados sem nono dígito ou sem DDI.
 const alternativas = [celular, celular.slice(0, 4) + celular.slice(5), nacional];
-const message = data.message ?? {};
+// Desembrulha apenas para leitura; o evento original enviado aos subfluxos é mantido.
+let message = data.message ?? {};
+for (let depth = 0; depth < 5; depth++) {
+  const wrapped = message.documentWithCaptionMessage?.message
+    ?? message.ephemeralMessage?.message
+    ?? message.viewOnceMessage?.message
+    ?? message.viewOnceMessageV2?.message;
+  if (!wrapped || typeof wrapped !== 'object') break;
+  message = wrapped;
+}
+const bloqueados = ['albumMessage', 'audioMessage', 'videoMessage'];
+let tipoMensagem = data.messageType ?? 'desconhecido';
+if (bloqueados.includes(data.messageType)) {
+  tipoMensagem = data.messageType;
+} else if (message.albumMessage) {
+  tipoMensagem = 'albumMessage';
+} else if (message.audioMessage) {
+  tipoMensagem = 'audioMessage';
+} else if (message.videoMessage) {
+  tipoMensagem = 'videoMessage';
+} else if (message.imageMessage) {
+  tipoMensagem = 'imageMessage';
+} else if (message.documentMessage) {
+  tipoMensagem = 'documentMessage';
+} else if (message.stickerMessage) {
+  tipoMensagem = 'stickerMessage';
+} else if (typeof message.conversation === 'string' || typeof message.extendedTextMessage?.text === 'string') {
+  tipoMensagem = 'conversation';
+}
 const texto = String(message.conversation ?? message.extendedTextMessage?.text
   ?? message.imageMessage?.caption ?? message.documentMessage?.caption ?? '').trim();
 const comando = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 return [{ json: {
   instancia, celular, remoteJid: jid, mensagemId,
   celularesConsulta: [alternativas[0], alternativas[1] ?? alternativas[0], alternativas[2] ?? alternativas[0]],
-  texto, tipoMensagem: data.messageType ?? 'desconhecido',
-  comandoMenu: ['cancelar', 'sair', 'menu', 'inicio', 'voltar'].includes(comando),
+  texto, tipoMensagem,
+  comandoMenu: tipoMensagem === 'conversation' && ['cancelar', 'sair', 'menu', 'inicio', 'voltar'].includes(comando),
   eventoOriginal: body
 } }];

@@ -1,5 +1,28 @@
 # Admissão — documentos do titular
 
+## Respostas de recebimento — 01/12/2026
+
+`MontarResposta.js` fornece ao contexto somente os tipos de documentos já
+recebidos na consulta e os aceitos nesta mensagem depois de `Guardar imagem e
+dados` retornar o arquivo salvo. Não passa imagens ou campos pessoais do OCR
+para o agente de conversa. A confirmação de recebimento vem desse estado,
+nunca apenas do texto produzido pela IA ou da lista do que falta.
+
+`FinalizarResposta.js` confirma o arquivo salvo antes de orientar o próximo
+documento, responde consultas como "deu certo a CTPS?" e evita somar a instrução
+da IA à mesma instrução do código. Mensagens de agradecimento ou de aguardo
+podem receber somente uma resposta breve. A confirmação significa recebimento
+para conferência, não aprovação do documento ou da admissão.
+
+Teste isolado, sem rede ou mensagens: `node deploy/n8n/admissao/tests/Respostas.cjs`,
+a partir da raiz do projeto. A correção também foi reproduzida com os estados
+das duas execuções reportadas, sem reexecutar o fluxo nem enviar WhatsApp.
+Foi publicada somente no ambiente local; a VPS não foi atualizada.
+
+## Título e documento militar — 01/12/2026 (regra atual)
+
+Título de eleitor obrigatório por foto ou PDF do e-Título. Certificado de reservista ou de dispensa obrigatório para sexo masculino, solicitado por último; se o sexo estiver ausente, o chatbot pergunta antes de liberar o link. Inscrição eleitoral, número e série militar são gravados em colunas e exibidos na conferência. Consulte [TITULO-RESERVISTA.md](TITULO-RESERVISTA.md) e aplique a migração 12 em instalações existentes.
+
 ## Dados complementares e dependentes — 27/11/2026
 
 O candidato completa os dados obrigatórios do titular e declara os dependentes no formulário do link. Consulte [DADOS-COMPLEMENTARES.md](DADOS-COMPLEMENTARES.md) e a migração 11-dados-titular-dependentes.sql. Esta regra também permite completar no link dados pessoais ausentes na CTPS, mantendo nome/CPF obrigatórios para aceitar o PDF.

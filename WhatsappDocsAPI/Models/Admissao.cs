@@ -8,6 +8,9 @@ public class AdmissaoDados
     [MaxLength(11)] public string? Cpf { get; set; }
     [MaxLength(30)] public string? Rg { get; set; }
     [MaxLength(20)] public string? Cnh { get; set; }
+    [MaxLength(12)] public string? TituloEleitor { get; set; }
+    [MaxLength(30)] public string? ReservistaNumero { get; set; }
+    [MaxLength(20)] public string? ReservistaSerie { get; set; }
     [MaxLength(20)] public string? Celular { get; set; }
     [MaxLength(10)] public string? DataNascimento { get; set; }
     [MaxLength(30)] public string? Sexo { get; set; }

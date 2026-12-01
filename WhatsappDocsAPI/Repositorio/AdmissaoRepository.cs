@@ -9,7 +9,7 @@ public class AdmissaoRepository(DapperContext context)
 {
     private const string Select = """
         SELECT sol.id, sol.processoid AS ProcessoId, pes.nome AS PessoaNome,
-          sol.nome, sol.cpf, sol.rg, sol.cnh, COALESCE(sol.celular,pro.celular) AS Celular,
+          sol.nome, sol.cpf, sol.rg, sol.cnh, sol.titulo_eleitor AS TituloEleitor,sol.reservista_numero AS ReservistaNumero,sol.reservista_serie AS ReservistaSerie, COALESCE(sol.celular,pro.celular) AS Celular,
           sol.data_nascimento::text AS DataNascimento,sol.sexo,sol.nacionalidade,sol.nome_mae AS NomeMae,
           sol.estado_civil AS EstadoCivil,sol.nome_pai AS NomePai,sol.grau_instrucao AS GrauInstrucao,
           sol.raca,sol.cidade_nascimento AS CidadeNascimento,sol.uf_nascimento AS UfNascimento,sol.possui_dependentes AS PossuiDependentes,
@@ -89,6 +89,9 @@ public class AdmissaoRepository(DapperContext context)
             if(!legadoConfirmado && !tipos.Contains("ctps_digital")) return "pendentes";
             // Coletas já confirmadas podem ser conferidas internamente conforme
             // a regra em vigor na confirmação. Novos envios exigem o complemento.
+            if(!encerradoPeloUsuario && (!tipos.Contains("titulo_eleitor") || string.IsNullOrWhiteSpace(dados.TituloEleitor)
+                || dados.Sexo is not ("MASCULINO" or "FEMININO")
+                || (dados.Sexo=="MASCULINO" && (!tipos.Contains("reservista") || string.IsNullOrWhiteSpace(dados.ReservistaNumero) || string.IsNullOrWhiteSpace(dados.ReservistaSerie))))) return "novos_documentos";
             if(!encerradoPeloUsuario && !AdmissaoValidation.ComplementaresCompletos(dados)) return "dados_complementares";
             if(!tipos.Contains("comprovante_residencia") ||
                !(tipos.Contains("cnh") || (tipos.Contains("rg") && tipos.Contains("cpf")))) return "pendentes";
@@ -103,6 +106,7 @@ public class AdmissaoRepository(DapperContext context)
         args.Add("peloUsuario",peloUsuario);
         await conn.ExecuteAsync("""
             UPDATE admissao_solicitacao SET nome=@Nome,cpf=@Cpf,rg=@Rg,cnh=@Cnh,
+              titulo_eleitor=@TituloEleitor,reservista_numero=@ReservistaNumero,reservista_serie=@ReservistaSerie,
               data_nascimento=CAST(@DataNascimento AS date),sexo=@Sexo,nacionalidade=@Nacionalidade,nome_mae=@NomeMae,
               estado_civil=@EstadoCivil,nome_pai=@NomePai,grau_instrucao=@GrauInstrucao,raca=@Raca,
               cidade_nascimento=@CidadeNascimento,uf_nascimento=@UfNascimento,possui_dependentes=@PossuiDependentes,
@@ -136,7 +140,10 @@ public class AdmissaoRepository(DapperContext context)
             FROM uraprocesso pro WHERE sol.id=@id AND pro.id=sol.processoid
               AND sol.status='aguardando_conferencia' AND pro.status='aguardando_conferencia'
               AND NOT sol.integrado AND sol.confirmado_usuario_em IS NULL
-              AND EXISTS(SELECT 1 FROM admissao_arquivo arq WHERE arq.solicitacaoid=sol.id AND 'ctps_digital'=ANY(arq.tipos_completos))
+              AND cardinality(admissao_documentos_faltantes(ARRAY(SELECT DISTINCT unnest(arq.tipos_completos)
+                FROM admissao_arquivo arq WHERE arq.solicitacaoid=sol.id),sol.sexo))=0
+              AND sol.titulo_eleitor IS NOT NULL
+              AND (sol.sexo<>'MASCULINO' OR (sol.reservista_numero IS NOT NULL AND sol.reservista_serie IS NOT NULL))
             """,new {id,hash,expiraEm})==1;
     }
 
@@ -157,7 +164,7 @@ public class AdmissaoRepository(DapperContext context)
         await using var conn=context.CreateConnection();
         // Projeção própria: não expõe pessoa/processo, estado de integração ou dados internos.
         using var result=await conn.QueryMultipleAsync("""
-            SELECT sol.nome,sol.cpf,sol.rg,sol.cnh,COALESCE(sol.celular,pro.celular) AS Celular,
+            SELECT sol.nome,sol.cpf,sol.rg,sol.cnh,sol.titulo_eleitor AS TituloEleitor,sol.reservista_numero AS ReservistaNumero,sol.reservista_serie AS ReservistaSerie,COALESCE(sol.celular,pro.celular) AS Celular,
               sol.data_nascimento::text AS DataNascimento,sol.sexo,sol.nacionalidade,sol.nome_mae AS NomeMae,
               sol.estado_civil AS EstadoCivil,sol.nome_pai AS NomePai,sol.grau_instrucao AS GrauInstrucao,
               sol.raca,sol.cidade_nascimento AS CidadeNascimento,sol.uf_nascimento AS UfNascimento,sol.possui_dependentes AS PossuiDependentes,

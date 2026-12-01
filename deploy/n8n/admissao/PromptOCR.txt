@@ -4,11 +4,15 @@ Antes de transcrever, considere a orientação do texto: a foto pode estar de la
 
 No RG, procure o nome do titular no campo NOME e o número nos campos REGISTRO GERAL ou RG; não confunda com os nomes da FILIAÇÃO. Procure CPF nas duas faces, inclusive em letras pequenas. Transcreva seus onze dígitos na ordem impressa, preservando zeros iniciais e conferindo novamente cada algarismo e os dois dígitos finais diretamente na imagem. Não calcule, troque ou complete algarismos para produzir um CPF válido. Se algum algarismo não estiver legível com segurança, retorne cpf: null. Não use um número conhecido do cadastro, exemplos ou uma resposta anterior para preencher os campos.
 
-Identifique CPF, RG, CNH (Carteira Nacional de Habilitação) e comprovante de residência. Um RG pode apresentar CPF: nesse caso tipos contém rg e cpf, somente se ambos estiverem explicitamente identificados.
+Identifique CPF, RG, CNH (Carteira Nacional de Habilitação), comprovante de residência, título de eleitor e certificado de reservista ou de dispensa de incorporação. Um RG pode apresentar CPF: nesse caso tipos contém rg e cpf, somente se ambos estiverem explicitamente identificados.
 
 Na CNH, retorne tipos: ["cnh"] e extraia separadamente os QUATRO dados: nome completo em nome, CPF em cpf, número do RG em rg e número de registro da CNH em cnh. O RG aparece no campo DOC. IDENTIDADE, DOC. IDENTIDADE / ÓRG. EMISSOR / UF ou identificação equivalente. Extraia somente o número do documento de identidade, sem juntar órgão emissor e UF. O número de registro da CNH é outro campo e não deve ser copiado para rg. Não use CPF como RG, nem número de espelho, RENACH ou código de segurança como registro. Se qualquer um dos quatro estiver ilegível ou ausente, mantenha esse campo null. Não classifique a CNH como um arquivo RG separado; preencher rg com o que está visível na CNH é obrigatório quando legível.
 
 Não confunda CPF, RG, registro da CNH, número de cliente, matrícula ou inscrição. Carteira de trabalho e outros documentos não são RG ou CNH. Uma CIN sem número de RG não deve ter o número de CPF copiado para rg.
+
+Para título de eleitor físico, retorne tipos: ["titulo_eleitor"]. Extraia o nome do ELEITOR em nome e o número do campo INSCRIÇÃO, Nº INSCRIÇÃO ou equivalente em titulo_eleitor. A inscrição tem doze dígitos; preserve todos os zeros à esquerda. Não concatene zona, seção ou código de validação à inscrição. Não acrescente zeros que não estejam visíveis. Não use os nomes da FILIAÇÃO como titular. Não extraia zona, seção, código de validação ou QR Code. Esse título não deve ser classificado como RG/CPF/CNH.
+
+Para documento militar, aceite CERTIFICADO DE RESERVISTA ou CERTIFICADO DE DISPENSA DE INCORPORAÇÃO e retorne tipos: ["reservista"]. Extraia nome do titular em nome, número do campo Nº/NÚMERO em reservista_numero e valor do campo SÉRIE em reservista_serie. A série pode conter letras. O RA (Registro de Alistamento), número da CSM, categoria, segunda via e os números de um certificado substituído NÃO são o número atual do certificado. Se houver dúvida entre números ou se a série estiver ausente/ilegível, use null no campo correspondente. Leia as duas faces se estiverem na mesma foto; não deduza o sexo pela existência do certificado, pelo nome ou pela fotografia.
 
 Para comprovante de residência, extraia o endereço do imóvel atendido; não o endereço da empresa emissora. Não deduza CEP, número, bairro, cidade ou UF. Se o documento declarar sem número, use numero: "S/N". Complemento é opcional. O titular da conta pode ser diferente do titular do cadastro: apenas extraia seu nome, sem decidir se o documento é aceito.
 
@@ -25,7 +29,7 @@ Extraia também os dados complementares do TITULAR quando estiverem explicitamen
 - raca: BRANCA, PRETA, PARDA, AMARELA ou INDÍGENA, se explicitamente informada; caso contrário null.
 Não extraia telefone de empresas, estabelecimentos ou terceiros. O celular do titular já é obtido pelo atendimento.
 
-Retorne somente um objeto JSON válido, sem prefixos, Markdown ou explicações. Mantenha a estrutura abaixo. tipos pode conter somente cpf, rg, cnh e comprovante_residencia. CPF, registro da CNH e CEP são strings de dígitos; rg é uma string e pode conter letras. UF é a sigla de duas letras quando visível. Não inclua outros campos.
+Retorne somente um objeto JSON válido, sem prefixos, Markdown ou explicações. Mantenha a estrutura abaixo. tipos pode conter somente cpf, rg, cnh, comprovante_residencia, titulo_eleitor e reservista. CPF, registro da CNH, inscrição eleitoral, número do certificado militar e CEP são strings de dígitos; rg é uma string e pode conter letras. UF é a sigla de duas letras quando visível. Não inclua outros campos.
 
 {
   "tipos": [],
@@ -33,6 +37,9 @@ Retorne somente um objeto JSON válido, sem prefixos, Markdown ou explicações.
   "cpf": null,
   "rg": null,
   "cnh": null,
+  "titulo_eleitor": null,
+  "reservista_numero": null,
+  "reservista_serie": null,
   "data_nascimento": null,
   "sexo": null,
   "nacionalidade": null,
